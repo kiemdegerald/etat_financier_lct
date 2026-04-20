@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_liceli_compte_resultat" model="ir.actions.report">
+        <field name="name">Compte de R&#233;sultat SYSCOHADA</field>
+        <field name="model">liceli.etats.financiers</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">liceli_etats_financiers.report_compte_resultat_template</field>
+        <field name="report_file">liceli_etats_financiers.report_compte_resultat_template</field>
+    </record>
+</odoo>

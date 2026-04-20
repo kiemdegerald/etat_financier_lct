@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_compte_resultat_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="cr" t-value="o.get_compte_resultat_data()"/>
+                <t t-set="fmt" t-value="lambda v: '{:,.0f}'.format(v) if v else ''"/>
+
+                <div class="article" style="font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8.5px; color: #111; padding: 6px 10px;">
+
+                    <style>
+                        .cr-tbl { border-collapse: collapse; width: 100%; font-size: 7.5px; }
+                        .cr-tbl td, .cr-tbl th { padding: 2px 3px; border: 1px solid #AAAAAA; vertical-align: middle; }
+                        .cr-hdr { background-color: #DAE3F3; text-align: center; font-weight: normal; }
+                        .cr-tot { background-color: #D9D9D9; font-weight: bold; }
+                        .cr-num { text-align: right; }
+                        .cr-ctr { text-align: center; }
+                    </style>
+
+                    <!-- EN-TETE -->
+                    <table style="width:100%; border-collapse:collapse; font-size:8.5px; margin-bottom:4px;">
+                        <tr>
+                            <td style="vertical-align:top; width:75%;">
+                                <table style="width:100%; border-collapse:collapse; font-size:8.5px;">
+                                    <tr>
+                                        <td style="white-space:nowrap; padding-right:6px;"><strong>Dénomination sociale de l'entité :</strong></td>
+                                        <td colspan="5"><strong><span t-field="o.company_id.name"/></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px;"><strong>Adresse :</strong></td>
+                                        <td><span t-field="o.company_id.street"/></td>
+                                        <td style="padding:0 6px;"></td>
+                                        <td></td>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>Sigle usuel :</strong></td>
+                                        <td><strong><span t-field="o.company_id.name"/></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>N° IFU du contribuable :</strong></td>
+                                        <td><strong><span t-field="o.company_id.vat"/></strong></td>
+                                        <td style="padding:0 6px; white-space:nowrap;"><strong>Exercice clos le :</strong></td>
+                                        <td><strong><span t-field="o.date_fin"/></strong></td>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>Durée (en mois) :</strong></td>
+                                        <td><strong>12</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>N° de télédéclarant (NES) :</strong></td>
+                                        <td><span t-field="o.company_id.company_registry"/></td>
+                                    </tr>
+                                </table>
+                            </td>
+                            <td style="vertical-align:top; width:25%; border:1px solid #000; text-align:center; padding:4px; font-weight:bold; font-size:8.5px;">
+                                COMPTE DE RESULTAT SYSTEME NORMAL<br/>PAGE 1/1
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- TITRE -->
+                    <div style="text-align:center; font-weight:bold; font-size:11px; color:#006600; margin:3px 0 4px 0;">
+                        COMPTE DE RESULTAT
+                    </div>
+
+                    <!-- TABLEAU COMPTE DE RESULTAT -->
+                    <table class="cr-tbl">
+                        <colgroup>
+                            <col style="width:4%;"/>
+                            <col style="width:52%;"/>
+                            <col style="width:3%;"/>
+                            <col style="width:5%;"/>
+                            <col style="width:18%;"/>
+                            <col style="width:18%;"/>
+                        </colgroup>
+                        <thead>
+                            <tr class="cr-hdr">
+                                <th class="cr-hdr" rowspan="2">REF</th>
+                                <th class="cr-hdr" rowspan="2">LIBELLÉS</th>
+                                <th class="cr-hdr" rowspan="2">(1)</th>
+                                <th class="cr-hdr" rowspan="2">NOTE</th>
+                                <th class="cr-hdr">EXERCICE AU<br/>31/12/N</th>
+                                <th class="cr-hdr">EXERCICE AU<br/>31/12/N-1</th>
+                            </tr>
+                            <tr class="cr-hdr">
+                                <th class="cr-hdr">NET</th>
+                                <th class="cr-hdr">NET</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+
+                            <!-- TA -->
+                            <tr>
+                                <td>TA</td>
+                                <td>Ventes de marchandises</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">21</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TA',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TA',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RA -->
+                            <tr>
+                                <td>RA</td>
+                                <td>Achats de marchandises</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">22</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RA',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RA',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RB -->
+                            <tr>
+                                <td>RB</td>
+                                <td>Variation de stocks de marchandises</td>
+                                <td class="cr-ctr">-/+</td>
+                                <td class="cr-ctr">6</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RB',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RB',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XA -->
+                            <tr class="cr-tot">
+                                <td>XA</td>
+                                <td>MARGE COMMERCIALE (TA+RA+RB)</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XA',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XA',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TB -->
+                            <tr>
+                                <td>TB</td>
+                                <td>Ventes de produits fabriqués</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">21</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TB',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TB',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TC -->
+                            <tr>
+                                <td>TC</td>
+                                <td>Travaux, services vendus</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">21</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TC',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TC',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TD -->
+                            <tr>
+                                <td>TD</td>
+                                <td>Produits accessoires</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">21</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TD',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TD',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XB -->
+                            <tr class="cr-tot">
+                                <td>XB</td>
+                                <td>CHIFFRE D'AFFAIRES (A+B+C+D)</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XB',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XB',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TE -->
+                            <tr>
+                                <td>TE</td>
+                                <td>Production stockée (ou déstockage)</td>
+                                <td class="cr-ctr">-/+</td>
+                                <td class="cr-ctr">6</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TE',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TE',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TF -->
+                            <tr>
+                                <td>TF</td>
+                                <td>Production immobilisée</td>
+                                <td></td>
+                                <td class="cr-ctr">21</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TF',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TF',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TG -->
+                            <tr>
+                                <td>TG</td>
+                                <td>Subventions d'exploitation</td>
+                                <td></td>
+                                <td class="cr-ctr">21</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TG',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TG',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TH -->
+                            <tr>
+                                <td>TH</td>
+                                <td>Autres produits</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">21</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TH',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TH',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TI -->
+                            <tr>
+                                <td>TI</td>
+                                <td>Transferts de charges d'exploitation</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">12</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TI',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TI',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RC -->
+                            <tr>
+                                <td>RC</td>
+                                <td>Achats de matières premières et fournitures liées</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">22</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RC',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RC',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RD -->
+                            <tr>
+                                <td>RD</td>
+                                <td>Variation de stocks de matières premières</td>
+                                <td class="cr-ctr">-/+</td>
+                                <td class="cr-ctr">6</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RD',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RD',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RE -->
+                            <tr>
+                                <td>RE</td>
+                                <td>Autres achats</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">22</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RE',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RE',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RF -->
+                            <tr>
+                                <td>RF</td>
+                                <td>Variation de stocks d'autres approvisionnements</td>
+                                <td class="cr-ctr">-/+</td>
+                                <td class="cr-ctr">6</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RF',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RF',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RG -->
+                            <tr>
+                                <td>RG</td>
+                                <td>Transports</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">23</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RG',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RG',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RH -->
+                            <tr>
+                                <td>RH</td>
+                                <td>Services extérieurs</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">24</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RH',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RH',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RI -->
+                            <tr>
+                                <td>RI</td>
+                                <td>Impôts et taxes</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">25</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RI',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RI',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RJ -->
+                            <tr>
+                                <td>RJ</td>
+                                <td>Autres charges</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">26</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RJ',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RJ',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XC -->
+                            <tr class="cr-tot">
+                                <td>XC</td>
+                                <td>VALEUR AJOUTÉE (XB+RA+RB+somme TE à RJ)</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XC',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XC',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RK -->
+                            <tr>
+                                <td>RK</td>
+                                <td>Charges de personnel</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">27</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RK',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RK',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XD -->
+                            <tr class="cr-tot">
+                                <td>XD</td>
+                                <td>EXCÉDENT BRUT D'EXPLOITATION (XC+RK)</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XD',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XD',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TJ -->
+                            <tr>
+                                <td>TJ</td>
+                                <td>Reprises d'amortissements, provisions et dépréciations</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">28</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TJ',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TJ',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RL -->
+                            <tr>
+                                <td>RL</td>
+                                <td>Dotations aux amortissements, provisions et dépréciations</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">3C&amp;28</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RL',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RL',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XE -->
+                            <tr class="cr-tot">
+                                <td>XE</td>
+                                <td>RÉSULTAT D'EXPLOITATION (XD+TJ+RL)</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XE',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XE',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TK -->
+                            <tr>
+                                <td>TK</td>
+                                <td>Revenus financiers et assimilés</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">29</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TK',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TK',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TL -->
+                            <tr>
+                                <td>TL</td>
+                                <td>Reprises de provisions et dépréciations financières</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">28</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TL',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TL',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TM -->
+                            <tr>
+                                <td>TM</td>
+                                <td>Transferts de charges financières</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">12</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TM',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TM',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RM -->
+                            <tr>
+                                <td>RM</td>
+                                <td>Frais financiers et charges assimilées</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">29</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RM',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RM',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RN -->
+                            <tr>
+                                <td>RN</td>
+                                <td>Dotations aux provisions et dépréciations financières</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">3C&amp;28</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RN',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RN',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XF -->
+                            <tr class="cr-tot">
+                                <td>XF</td>
+                                <td>RÉSULTAT FINANCIER</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XF',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XF',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XG -->
+                            <tr class="cr-tot">
+                                <td>XG</td>
+                                <td>RÉSULTAT DES ACTIVITÉS ORDINAIRES (XE+XF)</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XG',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XG',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TN -->
+                            <tr>
+                                <td>TN</td>
+                                <td>Produits des cessions d'immobilisations</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">3D</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TN',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TN',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- TO -->
+                            <tr>
+                                <td>TO</td>
+                                <td>Autres Produits HAO</td>
+                                <td class="cr-ctr">+</td>
+                                <td class="cr-ctr">30</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TO',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('TO',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RO -->
+                            <tr>
+                                <td>RO</td>
+                                <td>Valeurs comptables des cessions d'immobilisations</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">3D</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RO',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RO',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RP -->
+                            <tr>
+                                <td>RP</td>
+                                <td>Autres Charges HAO</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">30</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RP',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RP',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XH -->
+                            <tr class="cr-tot">
+                                <td>XH</td>
+                                <td>RÉSULTAT HORS ACTIVITÉS ORDINAIRES</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XH',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XH',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RQ -->
+                            <tr>
+                                <td>RQ</td>
+                                <td>Participation des travailleurs</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">30</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RQ',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RQ',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- RS -->
+                            <tr>
+                                <td>RS</td>
+                                <td>Impôts sur le résultat</td>
+                                <td class="cr-ctr">-</td>
+                                <td class="cr-ctr">37</td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RS',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('RS',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- XI -->
+                            <tr class="cr-tot">
+                                <td>XI</td>
+                                <td>RÉSULTAT NET (XG+XH-RQ-RS)</td>
+                                <td></td>
+                                <td></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XI',{}).get('n',0))"/></td>
+                                <td class="cr-num"><t t-esc="fmt(cr.get('XI',{}).get('n1',0))"/></td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+
+                    <!-- Note de bas de page -->
+                    <div style="font-size:7px; margin-top:4px; font-style:italic;">
+                        (1) (+) : Solde débiteur ou positif &#160;&#160; (-) : Solde créditeur ou négatif &#160;&#160; (-/+) : selon le sens
+                    </div>
+
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

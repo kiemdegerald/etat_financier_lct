@@ -1,0 +1,549 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_bilan_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="b" t-value="o.get_bilan_data()"/>
+                <t t-set="fmt" t-value="lambda v: '{:,.0f}'.format(v) if v else ''"/>
+
+                <div class="article" style="font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8.5px; color: #111; padding: 6px 10px;">
+
+                    <style>
+                        .b-tbl { border-collapse: collapse; width: 100%; font-size: 7.5px; }
+                        .b-tbl td, .b-tbl th { padding: 2px 3px; border: 1px solid #AAAAAA; vertical-align: middle; }
+                        .b-hdr { background-color: #DAE3F3; text-align: center; font-weight: normal; }
+                        .b-sec { background-color: #E7E6E6; font-weight: bold; }
+                        .b-tot { background-color: #D9D9D9; font-weight: bold; }
+                        .b-num { text-align: right; }
+                        .b-ctr { text-align: center; }
+                    </style>
+
+                    <!-- EN-TETE -->
+                    <table style="width:100%; border-collapse:collapse; font-size:8.5px; margin-bottom:4px;">
+                        <tr>
+                            <td style="vertical-align:top; width:75%;">
+                                <table style="width:100%; border-collapse:collapse; font-size:8.5px;">
+                                    <tr>
+                                        <td style="white-space:nowrap; padding-right:6px;"><strong>Dénomination sociale de l'entité :</strong></td>
+                                        <td colspan="5"><strong><span t-field="o.company_id.name"/></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px;"><strong>Adresse :</strong></td>
+                                        <td><span t-field="o.company_id.street"/></td>
+                                        <td style="padding:0 6px;"></td>
+                                        <td></td>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>Sigle usuel :</strong></td>
+                                        <td><strong><span t-field="o.company_id.name"/></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>N° IFU du contribuable :</strong></td>
+                                        <td><strong><span t-field="o.company_id.vat"/></strong></td>
+                                        <td style="padding:0 6px; white-space:nowrap;"><strong>Exercice clos le :</strong></td>
+                                        <td><strong><span t-field="o.date_fin"/></strong></td>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>Durée (en mois) :</strong></td>
+                                        <td><strong>12</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>N° de télédéclarant (NES) :</strong></td>
+                                        <td><span t-field="o.company_id.company_registry"/></td>
+                                    </tr>
+                                </table>
+                            </td>
+                            <td style="vertical-align:top; width:25%; border:1px solid #000; text-align:center; padding:4px; font-weight:bold; font-size:8.5px;">
+                                BILAN SYSTEME NORMAL<br/>PAGE 1/1
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- TITRE -->
+                    <div style="text-align:center; font-weight:bold; font-size:11px; color:#006600; margin:3px 0 4px 0;">
+                        BILAN
+                    </div>
+
+                    <!-- TABLEAU BILAN -->
+                    <table class="b-tbl">
+                        <colgroup>
+                            <col style="width:3%;"/>
+                            <col style="width:23%;"/>
+                            <col style="width:4%;"/>
+                            <col style="width:7%;"/>
+                            <col style="width:8%;"/>
+                            <col style="width:7%;"/>
+                            <col style="width:7%;"/>
+                            <col style="width:3%;"/>
+                            <col style="width:22%;"/>
+                            <col style="width:4%;"/>
+                            <col style="width:7%;"/>
+                            <col style="width:7%;"/>
+                        </colgroup>
+                        <thead>
+                            <tr class="b-hdr">
+                                <th rowspan="3" class="b-hdr">REF</th>
+                                <th rowspan="3" class="b-hdr">ACTIF</th>
+                                <th rowspan="3" class="b-hdr">NOTE</th>
+                                <th colspan="3" rowspan="2" class="b-hdr">EXERCICE au 31/12/ N</th>
+                                <th rowspan="2" class="b-hdr">EXERCICE AU 31/12/N-1</th>
+                                <th rowspan="3" class="b-hdr">REF</th>
+                                <th rowspan="3" class="b-hdr">PASSIF</th>
+                                <th rowspan="3" class="b-hdr">NOTE</th>
+                                <th rowspan="2" class="b-hdr">EXERCICE AU 31/12/N</th>
+                                <th rowspan="2" class="b-hdr">EXERCICE AU 31/12/N-1</th>
+                            </tr>
+                            <tr class="b-hdr"></tr>
+                            <tr class="b-hdr">
+                                <th class="b-hdr">BRUT</th>
+                                <th class="b-hdr">AMORT et<br/>DEPREC.</th>
+                                <th class="b-hdr">NET</th>
+                                <th class="b-hdr">NET</th>
+                                <th class="b-hdr">NET</th>
+                                <th class="b-hdr">NET</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+
+                            <!-- AD / CA -->
+                            <tr class="b-sec">
+                                <td>AD</td>
+                                <td>IMMOBILISATIONS INCORPORELLES</td>
+                                <td class="b-ctr">3</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AD',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AD',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AD',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AD',{}).get('n1',0))"/></td>
+                                <td>CA</td>
+                                <td>Capital</td>
+                                <td class="b-ctr">13</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CA',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CA',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AE / CB -->
+                            <tr>
+                                <td>AE</td>
+                                <td style="padding-left:10px;">Frais de développement et de prospection</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AE',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AE',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AE',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AE',{}).get('n1',0))"/></td>
+                                <td>CB</td>
+                                <td>Apporteurs, capital non appelé (-)</td>
+                                <td class="b-ctr">13</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CB',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CB',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AF / CD -->
+                            <tr>
+                                <td>AF</td>
+                                <td style="padding-left:10px;">Brevets, licences, logiciels</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AF',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AF',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AF',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AF',{}).get('n1',0))"/></td>
+                                <td>CD</td>
+                                <td>Primes liées au capital social</td>
+                                <td class="b-ctr">14</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CD',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CD',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AG / CE -->
+                            <tr>
+                                <td>AG</td>
+                                <td style="padding-left:10px;">Fonds commercial et droit au bail</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AG',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AG',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AG',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AG',{}).get('n1',0))"/></td>
+                                <td>CE</td>
+                                <td>Écarts de réévaluation</td>
+                                <td class="b-ctr">3e</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CE',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CE',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AH / CF -->
+                            <tr>
+                                <td>AH</td>
+                                <td style="padding-left:10px;">Autres immobilisations incorporelles</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AH',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AH',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AH',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AH',{}).get('n1',0))"/></td>
+                                <td>CF</td>
+                                <td>Réserves indisponibles</td>
+                                <td class="b-ctr">14</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CF',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CF',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AI / CG -->
+                            <tr class="b-sec">
+                                <td>AI</td>
+                                <td>IMMOBILISATIONS CORPORELLES</td>
+                                <td class="b-ctr">3</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AI',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AI',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AI',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AI',{}).get('n1',0))"/></td>
+                                <td>CG</td>
+                                <td>Réserves libres</td>
+                                <td class="b-ctr">14</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CG',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CG',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AJ / CH -->
+                            <tr>
+                                <td>AJ</td>
+                                <td style="padding-left:10px;">Terrains</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AJ',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AJ',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AJ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AJ',{}).get('n1',0))"/></td>
+                                <td>CH</td>
+                                <td>Report à nouveau (+ ou -)</td>
+                                <td class="b-ctr">14</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CH',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CH',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AK / CJ -->
+                            <tr>
+                                <td>AK</td>
+                                <td style="padding-left:10px;">Bâtiments</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AK',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AK',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AK',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AK',{}).get('n1',0))"/></td>
+                                <td>CJ</td>
+                                <td>Résultat net de l'exercice</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CJ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CJ',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AL / CL -->
+                            <tr>
+                                <td>AL</td>
+                                <td style="padding-left:10px;">Aménagements, agencements et installations</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AL',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AL',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AL',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AL',{}).get('n1',0))"/></td>
+                                <td>CL</td>
+                                <td>Subventions d'investissement</td>
+                                <td class="b-ctr">15</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CL',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CL',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AM / CM -->
+                            <tr>
+                                <td>AM</td>
+                                <td style="padding-left:10px;">Matériel, mobilier et actifs biologiques</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AM',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AM',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AM',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AM',{}).get('n1',0))"/></td>
+                                <td>CM</td>
+                                <td>Provisions réglementées</td>
+                                <td class="b-ctr">15</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CM',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('CM',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AN / CP (TOTAL CAPITAUX PROPRES) -->
+                            <tr>
+                                <td>AN</td>
+                                <td style="padding-left:10px;">Matériel de transport</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AN',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AN',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AN',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AN',{}).get('n1',0))"/></td>
+                                <td class="b-tot">CP</td>
+                                <td class="b-tot">TOTAL CAPITAUX PROPRES ET RESSOURCES ASSIMILÉES</td>
+                                <td class="b-tot"></td>
+                                <td class="b-tot b-num"><t t-esc="fmt(b.get('CP',{}).get('n',0))"/></td>
+                                <td class="b-tot b-num"><t t-esc="fmt(b.get('CP',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AP / DA -->
+                            <tr>
+                                <td>AP</td>
+                                <td>Avances et acomptes versés sur immobilisations</td>
+                                <td class="b-ctr">3</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AP',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AP',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AP',{}).get('n1',0))"/></td>
+                                <td>DA</td>
+                                <td>Emprunts et dettes financières diverses</td>
+                                <td class="b-ctr">16</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DA',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DA',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AQ / DB -->
+                            <tr class="b-sec">
+                                <td>AQ</td>
+                                <td>IMMOBILISATIONS FINANCIÈRES</td>
+                                <td class="b-ctr">4</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AQ',{}).get('brut',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(-b.get('AQ',{}).get('amort',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AQ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AQ',{}).get('n1',0))"/></td>
+                                <td>DB</td>
+                                <td>Dettes de location-acquisition</td>
+                                <td class="b-ctr">16</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DB',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DB',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AR / DC -->
+                            <tr>
+                                <td>AR</td>
+                                <td style="padding-left:10px;">Titres de participation</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AR',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AR',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AR',{}).get('n1',0))"/></td>
+                                <td>DC</td>
+                                <td>Provisions pour risques et charges</td>
+                                <td class="b-ctr">16</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DC',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DC',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AS / DD (TOTAL DETTES FINANCIERES) -->
+                            <tr>
+                                <td>AS</td>
+                                <td style="padding-left:10px;">Autres immobilisations financières</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AS',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AS',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AS',{}).get('n1',0))"/></td>
+                                <td class="b-tot">DD</td>
+                                <td class="b-tot">TOTAL DETTES FINANCIÈRES ET RESSOURCES ASSIMILÉES</td>
+                                <td class="b-tot"></td>
+                                <td class="b-tot b-num"><t t-esc="fmt(b.get('DD',{}).get('n',0))"/></td>
+                                <td class="b-tot b-num"><t t-esc="fmt(b.get('DD',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- AZ / DF (TOTAL ACTIF IMMOB / TOTAL RESSOURCES STABLES) -->
+                            <tr class="b-tot">
+                                <td>AZ</td>
+                                <td>TOTAL ACTIF IMMOBILISÉ</td>
+                                <td></td>
+                                <td class="b-num">
+                                    <t t-esc="fmt(b.get('AD',{}).get('brut',0) + b.get('AI',{}).get('brut',0) + b.get('AP',{}).get('brut',0) + b.get('AQ',{}).get('brut',0))"/>
+                                </td>
+                                <td class="b-num">
+                                    <t t-esc="fmt(-b.get('AD',{}).get('amort',0) - b.get('AI',{}).get('amort',0) - b.get('AQ',{}).get('amort',0))"/>
+                                </td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AZ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('AZ',{}).get('n1',0))"/></td>
+                                <td>DF</td>
+                                <td>TOTAL RESSOURCES STABLES</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DF',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DF',{}).get('n1',0))"/></td>
+                            </tr>
+
+                            <!-- BA / DH -->
+                            <tr>
+                                <td>BA</td>
+                                <td>Actif circulant HAO</td>
+                                <td class="b-ctr">5</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BA',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BA',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BA',{}).get('n1',0))"/></td>
+                                <td>DH</td>
+                                <td>Dettes circulantes HAO</td>
+                                <td class="b-ctr">5</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DH',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DH',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BB / DI -->
+                            <tr class="b-sec">
+                                <td>BB</td>
+                                <td>STOCKS ET ENCOURS</td>
+                                <td class="b-ctr">6</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BB',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BB',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BB',{}).get('n1',0))"/></td>
+                                <td>DI</td>
+                                <td>Clients, avances reçues</td>
+                                <td class="b-ctr">7</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DI',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DI',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BG / DJ -->
+                            <tr class="b-sec">
+                                <td>BG</td>
+                                <td>CRÉANCES ET EMPLOIS ASSIMILÉS</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BG',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BG',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BG',{}).get('n1',0))"/></td>
+                                <td>DJ</td>
+                                <td>Fournisseurs d'exploitation</td>
+                                <td class="b-ctr">17</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DJ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DJ',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BH / DK -->
+                            <tr>
+                                <td>BH</td>
+                                <td style="padding-left:10px;">Fournisseurs, avances versées</td>
+                                <td class="b-ctr">17</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BH',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BH',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BH',{}).get('n1',0))"/></td>
+                                <td>DK</td>
+                                <td>Dettes fiscales et sociales</td>
+                                <td class="b-ctr">18</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DK',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DK',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BI / DM -->
+                            <tr>
+                                <td>BI</td>
+                                <td style="padding-left:10px;">Clients</td>
+                                <td class="b-ctr">7</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BI',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BI',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BI',{}).get('n1',0))"/></td>
+                                <td>DM</td>
+                                <td>Autres dettes</td>
+                                <td class="b-ctr">19</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DM',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DM',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BJ / DN -->
+                            <tr>
+                                <td>BJ</td>
+                                <td style="padding-left:10px;">Autres créances</td>
+                                <td class="b-ctr">8</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BJ',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BJ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BJ',{}).get('n1',0))"/></td>
+                                <td>DN</td>
+                                <td>Provisions pour risques et charges CT</td>
+                                <td class="b-ctr">19</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DN',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DN',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BK / DP (TOTAL ACTIF CIRCULANT / TOTAL PASSIF CIRCULANT) -->
+                            <tr class="b-tot">
+                                <td>BK</td>
+                                <td>TOTAL ACTIF CIRCULANT</td>
+                                <td></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BK',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BK',{}).get('n1',0))"/></td>
+                                <td>DP</td>
+                                <td>TOTAL PASSIF CIRCULANT</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DP',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DP',{}).get('n1',0))"/></td>
+                            </tr>
+
+                            <!-- BQ -->
+                            <tr>
+                                <td>BQ</td>
+                                <td>Titres de placement</td>
+                                <td class="b-ctr">9</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BQ',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BQ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BQ',{}).get('n1',0))"/></td>
+                                <td colspan="5"></td>
+                            </tr>
+                            <!-- BR / DQ -->
+                            <tr>
+                                <td>BR</td>
+                                <td>Valeurs à encaisser</td>
+                                <td class="b-ctr">10</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BR',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BR',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BR',{}).get('n1',0))"/></td>
+                                <td>DQ</td>
+                                <td>Banques, crédits d'escompte</td>
+                                <td class="b-ctr">20</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DQ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DQ',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BS / DR -->
+                            <tr>
+                                <td>BS</td>
+                                <td>Banques, chèques postaux, caisse</td>
+                                <td class="b-ctr">11</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BS',{}).get('brut',0))"/></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BS',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BS',{}).get('n1',0))"/></td>
+                                <td>DR</td>
+                                <td>Banques, établissements financiers et crédits de trésorerie</td>
+                                <td class="b-ctr">20</td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DR',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DR',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BT / DT (TOTAL TRESORERIE) -->
+                            <tr class="b-tot">
+                                <td>BT</td>
+                                <td>TOTAL TRÉSORERIE-ACTIF</td>
+                                <td></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BT',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BT',{}).get('n1',0))"/></td>
+                                <td>DT</td>
+                                <td>TOTAL TRÉSORERIE-PASSIF</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DT',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DT',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- BU / DV (Ecart de conversion) -->
+                            <tr>
+                                <td>BU</td>
+                                <td>Ecart de conversion-Actif</td>
+                                <td class="b-ctr">12</td>
+                                <td class="b-num"></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"></td>
+                                <td>DV</td>
+                                <td>Ecart de conversion-Passif</td>
+                                <td class="b-ctr">12</td>
+                                <td class="b-num"></td>
+                                <td class="b-num"></td>
+                            </tr>
+                            <!-- BZ / DZ (TOTAL GENERAL) -->
+                            <tr class="b-tot">
+                                <td>BZ</td>
+                                <td>TOTAL GÉNÉRAL</td>
+                                <td></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BZ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('BZ',{}).get('n1',0))"/></td>
+                                <td>DZ</td>
+                                <td>TOTAL GÉNÉRAL</td>
+                                <td></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DZ',{}).get('n',0))"/></td>
+                                <td class="b-num"><t t-esc="fmt(b.get('DZ',{}).get('n1',0))"/></td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

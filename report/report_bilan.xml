@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_liceli_bilan" model="ir.actions.report">
+        <field name="name">Bilan SYSCOHADA</field>
+        <field name="model">liceli.etats.financiers</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">liceli_etats_financiers.report_bilan_template</field>
+        <field name="report_file">liceli_etats_financiers.report_bilan_template</field>
+    </record>
+</odoo>

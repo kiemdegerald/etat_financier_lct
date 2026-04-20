@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Formulaire wizard -->
+    <record id="view_liceli_etats_financiers_form" model="ir.ui.view">
+        <field name="name">liceli.etats.financiers.form</field>
+        <field name="model">liceli.etats.financiers</field>
+        <field name="arch" type="xml">
+            <form string="&#201;tats Financiers SYSCOHADA">
+                <group>
+                    <group string="Soci&#233;t&#233;">
+                        <field name="company_id" required="1"/>
+                    </group>
+                    <group string="P&#233;riode">
+                        <field name="date_debut" required="1"/>
+                        <field name="date_fin" required="1"/>
+                        <field name="exercice_n" readonly="1"/>
+                        <field name="exercice_n1" readonly="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_imprimer_bilan"
+                            string="Imprimer le Bilan"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_imprimer_compte_resultat"
+                            string="Imprimer le Compte de R&#233;sultat"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_imprimer_flux_tresorerie"
+                            string="Imprimer les Flux de Tr&#233;sorerie"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_exporter_bilan_excel"
+                            string="Excel Bilan"
+                            type="object"
+                            class="btn-secondary"/>
+                    <button name="action_exporter_compte_resultat_excel"
+                            string="Excel Compte de R&#233;sultat"
+                            type="object"
+                            class="btn-secondary"/>
+                    <button name="action_exporter_flux_tresorerie_excel"
+                            string="Excel Flux de Tr&#233;sorerie"
+                            type="object"
+                            class="btn-secondary"/>
+                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions pour ouvrir le wizard -->
+    <record id="action_liceli_bilan" model="ir.actions.act_window">
+        <field name="name">Bilan SYSCOHADA</field>
+        <field name="res_model">liceli.etats.financiers</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_liceli_compte_resultat" model="ir.actions.act_window">
+        <field name="name">Compte de R&#233;sultat SYSCOHADA</field>
+        <field name="res_model">liceli.etats.financiers</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_liceli_flux_tresorerie" model="ir.actions.act_window">
+        <field name="name">Tableau des Flux de Tr&#233;sorerie SYSCOHADA</field>
+        <field name="res_model">liceli.etats.financiers</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu Comptabilit&#233; > Analyse > &#201;tats financiers SYSCOHADA -->
+    <menuitem id="menu_liceli_etats_financiers_root"
+              name="&#201;tats Financiers SYSCOHADA"
+              parent="account.menu_finance_reports"
+              sequence="99"/>
+
+    <menuitem id="menu_liceli_bilan"
+              name="Bilan"
+              parent="menu_liceli_etats_financiers_root"
+              action="action_liceli_bilan"
+              sequence="10"/>
+
+    <menuitem id="menu_liceli_compte_resultat"
+              name="Compte de R&#233;sultat"
+              parent="menu_liceli_etats_financiers_root"
+              action="action_liceli_compte_resultat"
+              sequence="20"/>
+
+    <menuitem id="menu_liceli_flux_tresorerie"
+              name="Flux de Tr&#233;sorerie"
+              parent="menu_liceli_etats_financiers_root"
+              action="action_liceli_flux_tresorerie"
+              sequence="30"/>
+
+</odoo>
