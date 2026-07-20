@@ -542,6 +542,34 @@
                         </tbody>
                     </table>
 
+                    <!-- ================================================================ -->
+                    <!-- CONTRÔLE D'ÉQUILIBRE (garde-fou anti-écart)                       -->
+                    <!-- Un bilan qui ne s'équilibre pas ne doit jamais sortir            -->
+                    <!-- silencieusement : ce bloc affiche Actif, Passif et l'écart.      -->
+                    <!-- ================================================================ -->
+                    <t t-set="ctl" t-value="b.get('_controle', {})"/>
+                    <table style="width:100%; border-collapse:collapse; margin-top:5px; font-size:8px;">
+                        <tr>
+                            <td t-attf-style="padding:3px 6px; border:1px solid #666; font-weight:bold; color:#FFFFFF; background-color:#{{ '2E7D32' if ctl.get('equilibre') else 'C62828' }};">
+                                CONTRÔLE D'ÉQUILIBRE —
+                                Total Actif : <t t-esc="'{:,.0f}'.format(ctl.get('actif',0))"/>
+                                &#160;|&#160; Total Passif : <t t-esc="'{:,.0f}'.format(ctl.get('passif',0))"/>
+                                &#160;|&#160; Écart : <t t-esc="'{:,.0f}'.format(ctl.get('ecart',0))"/>
+                                &#160;&#8594;&#160;
+                                <t t-if="ctl.get('equilibre')">BILAN ÉQUILIBRÉ</t>
+                                <t t-else="">BILAN NON ÉQUILIBRÉ — À CORRIGER</t>
+                            </td>
+                        </tr>
+                        <tr t-if="not ctl.get('equilibre') and ctl.get('orphelins')">
+                            <td style="padding:3px 6px; border:1px solid #666; background-color:#FDECEA; color:#611A15;">
+                                <strong>Comptes non pris en compte par le bilan :</strong>
+                                <t t-foreach="ctl.get('orphelins')" t-as="orph">
+                                    <span t-esc="orph[0]"/> (<span t-esc="orph[1]"/> : <span t-esc="'{:,.0f}'.format(orph[2])"/>)<t t-if="not orph_last">&#160;;&#160;</t>
+                                </t>
+                            </td>
+                        </tr>
+                    </table>
+
                 </div>
             </t>
         </t>

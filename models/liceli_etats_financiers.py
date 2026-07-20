@@ -1,11 +1,35 @@
 import base64
 import datetime
 import io
+import logging
 from markupsafe import Markup
 from odoo import api, fields, models
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+
+_logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Préfixes de comptes SYSCOHADA (classe 5 - TRÉSORERIE) : SOURCE DE VÉRITÉ
+# UNIQUE, réutilisée par le bilan (N et N-1) ET le tableau des flux, afin de
+# ne jamais oublier un sous-compte. C'est l'oubli de la classe 58 (« régies
+# d'avances et virements internes », compte 585 « Transfert de liquidités »)
+# qui provoquait un écart de bilan.
+#   50 : titres de placement                     -> BQ
+#   51 : valeurs à encaisser                     -> BR
+#   52 : banques                                 -> BS
+#   53 : établissements financiers et assimilés  -> BS
+#   54 : instruments de trésorerie               -> BS
+#   57 : caisse                                  -> BS
+#   58 : régies d'avances, accréditifs, virements internes -> BS
+#   (56 = banques, crédits de trésorerie/escompte = trésorerie-PASSIF,
+#    traité séparément en DQ/DR ; il ne doit donc PAS figurer ici.)
+# ---------------------------------------------------------------------------
+TRESO_PLACEMENT = ['50']
+TRESO_ENCAISSER = ['51']
+TRESO_BANQUE    = ['52', '53', '54', '57', '58']
+TRESO_ACTIF_ALL = TRESO_PLACEMENT + TRESO_ENCAISSER + TRESO_BANQUE
 
 
 class LiceliEtatsFinanciers(models.TransientModel):
@@ -123,6 +147,61 @@ class LiceliEtatsFinanciers(models.TransientModel):
         total_passif = sum(-v for v in by_account.values() if v < 0)
         return total_actif, total_passif
 
+    # Préfixes (classes 1 à 5) effectivement repris par une ligne du bilan.
+    # Sert UNIQUEMENT au diagnostic : localiser les comptes « orphelins »
+    # lorsqu'un écart est détecté. Le vrai garde-fou reste l'égalité
+    # Actif = Passif, indépendante de cette liste.
+    _PREFIXES_BILAN = (
+        '10', '11', '12', '13', '14', '15', '16', '17', '19',            # cl.1
+        '20', '21', '22', '23', '24', '25', '26', '27', '28', '29',      # cl.2
+        '31', '32', '33', '34', '35', '36', '37', '38',                  # cl.3
+        '40', '41', '42', '43', '44', '45', '46', '47', '48', '49',      # cl.4
+        '50', '51', '52', '53', '54', '56', '57', '58',                  # cl.5
+    )
+
+    def _controle_equilibre(self, dt, cid, total_actif, total_passif):
+        """Garde-fou d'équilibre du bilan.
+
+        Vérifie l'égalité fondamentale Total Actif = Total Passif. En cas
+        d'écart, journalise une alerte et tente d'identifier les comptes
+        (classes 1 à 5) qui portent un solde mais ne sont rattachés à aucune
+        ligne du bilan. Retourne un dict consommé par le template pour
+        afficher un bloc de contrôle visible sur le PDF. Ne lève jamais
+        d'exception : le diagnostic ne doit pas empêcher l'édition du bilan.
+        """
+        ecart = round(total_actif - total_passif)
+        equilibre = abs(ecart) < 1
+        orphelins = []
+        if not equilibre:
+            try:
+                groups = self.env['account.move.line']._read_group(
+                    [('company_id', '=', cid), ('parent_state', '=', 'posted'),
+                     ('date', '<=', dt),
+                     ('display_type', 'not in', ['line_section', 'line_note'])],
+                    groupby=['account_id'], aggregates=['balance:sum'])
+                for account, solde in groups:
+                    code = account.with_company(cid).code or ''
+                    if not code or code[0] not in '12345' or round(solde) == 0:
+                        continue
+                    if not code.startswith(self._PREFIXES_BILAN):
+                        orphelins.append((code, account.name, round(solde)))
+                orphelins.sort(key=lambda o: -abs(o[2]))
+            except Exception:            # noqa: BLE001 - diagnostic best-effort
+                _logger.exception("Contrôle bilan : diagnostic des orphelins impossible")
+            _logger.warning(
+                "BILAN NON ÉQUILIBRÉ (société %s au %s) : écart de %s. "
+                "Comptes non rattachés : %s",
+                cid, dt, ecart,
+                ', '.join('%s (%s)' % (o[0], o[2]) for o in orphelins) or 'aucun identifié',
+            )
+        return {
+            'actif': round(total_actif),
+            'passif': round(total_passif),
+            'ecart': ecart,
+            'equilibre': equilibre,
+            'orphelins': orphelins,
+        }
+
     # -------------------------------------------------------
     # BILAN SYSCOHADA - SYSTÈME NORMAL
     # -------------------------------------------------------
@@ -194,15 +273,12 @@ class LiceliEtatsFinanciers(models.TransientModel):
         bk1 = ba1 + bb1 + bg1
 
         # ── TRÉSORERIE ACTIF / PASSIF (tri compte par compte) ────
-        bq = max(a(['50', '502']), 0)
-        br_ = max(a(['511', '512', '513', '514', '515', '516', '517', '518', '519']), 0)
-        bs, bs_credit = self._treso_split(
-            ['521', '522', '523', '524', '525', '526', '527', '528', '529',
-             '531', '532', '533', '534', '535', '536', '537', '538', '539',
-             '571', '572', '573', '574', '575', '576', '577', '578'], dt, cid)
+        bq = max(a(TRESO_PLACEMENT), 0)
+        br_ = max(a(TRESO_ENCAISSER), 0)
+        bs, bs_credit = self._treso_split(TRESO_BANQUE, dt, cid)
         bt = bq + br_ + bs
 
-        bt1_raw = self._actif(['50', '51', '52', '53', '57'], dt1, cid)
+        bt1_raw = self._actif(TRESO_ACTIF_ALL, dt1, cid)
         bt1 = max(bt1_raw, 0)
 
         bz = az_net + bk + bt
@@ -283,15 +359,19 @@ class LiceliEtatsFinanciers(models.TransientModel):
         dr  = max(pa(['565', '566']), 0) + bs_credit
         dt_ = dq + dr
 
-        dt1_raw = -self._actif(['50', '51', '52', '53', '57'], dt1, cid)
+        dt1_raw = -self._actif(TRESO_ACTIF_ALL, dt1, cid)
         dt1 = max(dt1_raw, 0)
 
         dz  = df + dp + dt_
         dz1 = df1 + dp1 + dt1
 
+        # ── GARDE-FOU : contrôle d'équilibre Actif = Passif ───
+        controle = self._controle_equilibre(dt, cid, bz, dz)
+
         # ── LABELS (encodage garanti via Markup) ──────────────
         L = self._lbl
         return {
+            '_controle': controle,
             '_lbl': {
                 'titre':        L('BILAN SYSCOHADA - SYSTÈME NORMAL'),
                 'denomination': L('Dénomination : '),
@@ -600,7 +680,7 @@ class LiceliEtatsFinanciers(models.TransientModel):
         def p(pr): return self._periode(pr, df, dt, cid,  1)
         def c(pr): return self._periode(pr, df, dt, cid, -1)
 
-        za = self._actif(['50', '51', '52', '53', '57'], dt1, cid)
+        za = self._actif(TRESO_ACTIF_ALL, dt1, cid)
 
         # CAFG
         resultat = p(['7']) - c(['6'])
@@ -644,7 +724,7 @@ class LiceliEtatsFinanciers(models.TransientModel):
         zg = zb + zc + zf
         zh = za + zg
 
-        za1 = self._actif(['50','51','52','53','57'], datetime.date(dt.year - 2, 12, 31), cid)
+        za1 = self._actif(TRESO_ACTIF_ALL, datetime.date(dt.year - 2, 12, 31), cid)
 
         L = self._lbl
         return {
