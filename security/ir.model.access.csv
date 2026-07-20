@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_liceli_etats_financiers_user,liceli.etats.financiers user,model_liceli_etats_financiers,account.group_account_user,1,1,1,1
+access_liceli_etats_financiers_manager,liceli.etats.financiers manager,model_liceli_etats_financiers,account.group_account_manager,1,1,1,1

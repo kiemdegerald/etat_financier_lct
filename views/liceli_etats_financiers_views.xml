@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Vue Bilan : uniquement les boutons Bilan -->
+    <record id="view_liceli_bilan_form" model="ir.ui.view">
+        <field name="name">liceli.etats.financiers.bilan.form</field>
+        <field name="model">liceli.etats.financiers</field>
+        <field name="arch" type="xml">
+            <form string="Bilan SYSCOHADA">
+                <group>
+                    <group string="Société">
+                        <field name="company_id" required="1"/>
+                    </group>
+                    <group string="Période">
+                        <field name="date_debut" required="1"/>
+                        <field name="date_fin" required="1"/>
+                        <field name="exercice_n" readonly="1"/>
+                        <field name="exercice_n1" readonly="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_imprimer_bilan"
+                            string="Imprimer le Bilan"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_exporter_bilan_excel"
+                            string="Excel Bilan"
+                            type="object"
+                            class="btn-secondary"/>
+                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue Compte de Résultat : uniquement les boutons Compte de Résultat -->
+    <record id="view_liceli_compte_resultat_form" model="ir.ui.view">
+        <field name="name">liceli.etats.financiers.compte.resultat.form</field>
+        <field name="model">liceli.etats.financiers</field>
+        <field name="arch" type="xml">
+            <form string="Compte de Résultat SYSCOHADA">
+                <group>
+                    <group string="Société">
+                        <field name="company_id" required="1"/>
+                    </group>
+                    <group string="Période">
+                        <field name="date_debut" required="1"/>
+                        <field name="date_fin" required="1"/>
+                        <field name="exercice_n" readonly="1"/>
+                        <field name="exercice_n1" readonly="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_imprimer_compte_resultat"
+                            string="Imprimer le Compte de Résultat"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_exporter_compte_resultat_excel"
+                            string="Excel Compte de Résultat"
+                            type="object"
+                            class="btn-secondary"/>
+                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue Flux de Trésorerie : uniquement les boutons Flux -->
+    <record id="view_liceli_flux_tresorerie_form" model="ir.ui.view">
+        <field name="name">liceli.etats.financiers.flux.tresorerie.form</field>
+        <field name="model">liceli.etats.financiers</field>
+        <field name="arch" type="xml">
+            <form string="Tableau des Flux de Trésorerie SYSCOHADA">
+                <group>
+                    <group string="Société">
+                        <field name="company_id" required="1"/>
+                    </group>
+                    <group string="Période">
+                        <field name="date_debut" required="1"/>
+                        <field name="date_fin" required="1"/>
+                        <field name="exercice_n" readonly="1"/>
+                        <field name="exercice_n1" readonly="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_imprimer_flux_tresorerie"
+                            string="Imprimer les Flux de Trésorerie"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_exporter_flux_tresorerie_excel"
+                            string="Excel Flux de Trésorerie"
+                            type="object"
+                            class="btn-secondary"/>
+                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions : chaque action pointe vers sa vue dédiée -->
+    <record id="action_liceli_bilan" model="ir.actions.act_window">
+        <field name="name">Bilan SYSCOHADA</field>
+        <field name="res_model">liceli.etats.financiers</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_liceli_bilan_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_liceli_compte_resultat" model="ir.actions.act_window">
+        <field name="name">Compte de Résultat SYSCOHADA</field>
+        <field name="res_model">liceli.etats.financiers</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_liceli_compte_resultat_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_liceli_flux_tresorerie" model="ir.actions.act_window">
+        <field name="name">Tableau des Flux de Trésorerie SYSCOHADA</field>
+        <field name="res_model">liceli.etats.financiers</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_liceli_flux_tresorerie_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_liceli_etats_financiers_root"
+              name="États Financiers SYSCOHADA"
+              parent="account.menu_finance_reports"
+              sequence="99"/>
+
+    <menuitem id="menu_liceli_bilan"
+              name="Bilan"
+              parent="menu_liceli_etats_financiers_root"
+              action="action_liceli_bilan"
+              sequence="10"/>
+
+    <menuitem id="menu_liceli_compte_resultat"
+              name="Compte de Résultat"
+              parent="menu_liceli_etats_financiers_root"
+              action="action_liceli_compte_resultat"
+              sequence="20"/>
+
+    <menuitem id="menu_liceli_flux_tresorerie"
+              name="Flux de Trésorerie"
+              parent="menu_liceli_etats_financiers_root"
+              action="action_liceli_flux_tresorerie"
+              sequence="30"/>
+
+</odoo>

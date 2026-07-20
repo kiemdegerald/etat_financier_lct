@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_flux_tresorerie_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="flux" t-value="o.get_flux_tresorerie_data()"/>
+                <t t-set="L"    t-value="flux.get('_lbl', {})"/>
+                <t t-set="fmt"  t-value="lambda v: '{:,.0f}'.format(v) if v else ''"/>
+
+                <div class="article" style="font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8.5px; color: #111; padding: 6px 10px;">
+
+                    <style>
+                        .fl-tbl { border-collapse: collapse; width: 100%; font-size: 7.5px; }
+                        .fl-tbl td, .fl-tbl th { padding: 2px 3px; border: 1px solid #AAAAAA; vertical-align: middle; }
+                        .fl-hdr { background-color: #DAE3F3; text-align: center; font-weight: normal; }
+                        .fl-sec { background-color: #E7E6E6; font-weight: bold; }
+                        .fl-tot { background-color: #D9D9D9; font-weight: bold; }
+                        .fl-num { text-align: right; }
+                        .fl-ctr { text-align: center; }
+                    </style>
+
+                    <!-- EN-TETE -->
+                    <table style="width:100%; border-collapse:collapse; font-size:8.5px; margin-bottom:4px;">
+                        <tr>
+                            <td style="vertical-align:top; width:75%;">
+                                <table style="width:100%; border-collapse:collapse; font-size:8.5px;">
+                                    <tr>
+                                        <td style="white-space:nowrap; padding-right:6px;"><strong>Dénomination sociale de l'entité :</strong></td>
+                                        <td colspan="5"><strong><span t-field="o.company_id.name"/></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px;"><strong>Adresse :</strong></td>
+                                        <td><span t-field="o.company_id.street"/></td>
+                                        <td style="padding:0 6px;"></td>
+                                        <td></td>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>Sigle usuel :</strong></td>
+                                        <td><strong><span t-field="o.company_id.name"/></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>N° IFU du contribuable :</strong></td>
+                                        <td><strong><span t-field="o.company_id.vat"/></strong></td>
+                                        <td style="padding:0 6px; white-space:nowrap;"><strong>Exercice clos le :</strong></td>
+                                        <td><strong><span t-field="o.date_fin"/></strong></td>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>Durée (en mois) :</strong></td>
+                                        <td><strong>12</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding-right:6px; white-space:nowrap;"><strong>N° de télédéclarant (NES) :</strong></td>
+                                        <td><span t-field="o.company_id.company_registry"/></td>
+                                    </tr>
+                                </table>
+                            </td>
+                            <td style="vertical-align:top; width:25%; border:1px solid #000; text-align:center; padding:4px; font-weight:bold; font-size:8.5px;">
+                                FLUX DE TRESORERIE SYSTEME NORMAL<br/>PAGE 1/1
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- TITRE -->
+                    <div style="text-align:center; font-weight:bold; font-size:11px; color:#006600; margin:3px 0 4px 0;">
+                        TABLEAU DES FLUX DE TRÉSORERIE
+                    </div>
+
+                    <!-- TABLEAU DES FLUX -->
+                    <table class="fl-tbl">
+                        <colgroup>
+                            <col style="width:4%;"/>   <!-- REF -->
+                            <col style="width:60%;"/>  <!-- LIBELLE -->
+                            <col style="width:4%;"/>   <!-- lettre section -->
+                            <col style="width:5%;"/>   <!-- NOTE -->
+                            <col style="width:14%;"/>  <!-- EXERCICE N -->
+                            <col style="width:13%;"/>  <!-- EXERCICE N-1 -->
+                        </colgroup>
+                        <thead>
+                            <tr class="fl-hdr">
+                                <th class="fl-hdr" rowspan="2">REF</th>
+                                <th class="fl-hdr" rowspan="2">LIBELLÉS</th>
+                                <th class="fl-hdr" rowspan="2"></th>
+                                <th class="fl-hdr" rowspan="2">NOTE</th>
+                                <th class="fl-hdr">EXERCICE</th>
+                                <th class="fl-hdr">EXERCICE</th>
+                            </tr>
+                            <tr class="fl-hdr">
+                                <th class="fl-hdr">N</th>
+                                <th class="fl-hdr">N-1</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+
+                            <!-- ZA - Tresorerie nette au 1er janvier -->
+                            <tr class="fl-tot">
+                                <td>ZA</td>
+                                <td><t t-out="L.get('za')"/></td>
+                                <td class="fl-ctr">A</td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZA',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZA',{}).get('n1',0))"/></td>
+                            </tr>
+
+                            <!-- Section: Flux activites operationnelles -->
+                            <tr class="fl-sec">
+                                <td colspan="6"><t t-out="L.get('ops')"/></td>
+                            </tr>
+                            <!-- FA -->
+                            <tr>
+                                <td>FA</td>
+                                <td><t t-out="L.get('fa')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FA',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FA',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FB -->
+                            <tr>
+                                <td>FB</td>
+                                <td><t t-out="L.get('fb')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FB',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FB',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FC -->
+                            <tr>
+                                <td>FC</td>
+                                <td><t t-out="L.get('fc')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FC',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FC',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FD -->
+                            <tr>
+                                <td>FD</td>
+                                <td><t t-out="L.get('fd')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FD',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FD',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FE -->
+                            <tr>
+                                <td>FE</td>
+                                <td><t t-out="L.get('fe')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FE',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FE',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- ZB - Total flux operationnels -->
+                            <tr class="fl-tot">
+                                <td>ZB</td>
+                                <td><t t-out="L.get('zb')"/></td>
+                                <td class="fl-ctr">B</td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZB',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZB',{}).get('n1',0))"/></td>
+                            </tr>
+
+                            <!-- Section: Flux activites d'investissement -->
+                            <tr class="fl-sec">
+                                <td colspan="6"><t t-out="L.get('inv')"/></td>
+                            </tr>
+                            <!-- FF -->
+                            <tr>
+                                <td>FF</td>
+                                <td><t t-out="L.get('ff')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FF',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FF',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FG -->
+                            <tr>
+                                <td>FG</td>
+                                <td><t t-out="L.get('fg')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FG',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FG',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FH -->
+                            <tr>
+                                <td>FH</td>
+                                <td><t t-out="L.get('fh')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FH',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FH',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FI -->
+                            <tr>
+                                <td>FI</td>
+                                <td><t t-out="L.get('fi')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FI',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FI',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FJ -->
+                            <tr>
+                                <td>FJ</td>
+                                <td><t t-out="L.get('fj')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FJ',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FJ',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- ZC - Total flux investissement -->
+                            <tr class="fl-tot">
+                                <td>ZC</td>
+                                <td><t t-out="L.get('zc')"/></td>
+                                <td class="fl-ctr">C</td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZC',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZC',{}).get('n1',0))"/></td>
+                            </tr>
+
+                            <!-- Section: Flux activites de financement -->
+                            <tr class="fl-sec">
+                                <td colspan="6"><t t-out="L.get('fin')"/></td>
+                            </tr>
+                            <!-- Sous-section: Capitaux propres -->
+                            <tr style="font-style:italic;">
+                                <td colspan="6" style="padding-left:10px;"><t t-out="L.get('kp')"/></td>
+                            </tr>
+                            <!-- FK -->
+                            <tr>
+                                <td>FK</td>
+                                <td style="padding-left:10px;"><t t-out="L.get('fk')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FK',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FK',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FL -->
+                            <tr>
+                                <td>FL</td>
+                                <td style="padding-left:10px;"><t t-out="L.get('fl')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FL',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FL',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FM -->
+                            <tr>
+                                <td>FM</td>
+                                <td style="padding-left:10px;"><t t-out="L.get('fm')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FM',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FM',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FN -->
+                            <tr>
+                                <td>FN</td>
+                                <td style="padding-left:10px;"><t t-out="L.get('fn')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FN',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FN',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- ZD - Total capitaux propres -->
+                            <tr class="fl-tot">
+                                <td>ZD</td>
+                                <td><t t-out="L.get('zd')"/></td>
+                                <td class="fl-ctr">D</td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZD',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZD',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- Sous-section: Capitaux etrangers -->
+                            <tr style="font-style:italic;">
+                                <td colspan="6" style="padding-left:10px;"><t t-out="L.get('ke')"/></td>
+                            </tr>
+                            <!-- FO -->
+                            <tr>
+                                <td>FO</td>
+                                <td style="padding-left:10px;"><t t-out="L.get('fo')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FO',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FO',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FP -->
+                            <tr>
+                                <td>FP</td>
+                                <td style="padding-left:10px;"><t t-out="L.get('fp')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FP',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FP',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- FQ -->
+                            <tr>
+                                <td>FQ</td>
+                                <td style="padding-left:10px;"><t t-out="L.get('fq')"/></td>
+                                <td></td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FQ',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('FQ',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- ZE - Total capitaux etrangers -->
+                            <tr class="fl-tot">
+                                <td>ZE</td>
+                                <td><t t-out="L.get('ze')"/></td>
+                                <td class="fl-ctr">E</td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZE',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZE',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- ZF - Total flux financement -->
+                            <tr class="fl-tot">
+                                <td>ZF</td>
+                                <td><t t-out="L.get('zf')"/></td>
+                                <td class="fl-ctr">F</td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZF',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZF',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- ZG - VARIATION DE LA TRESORERIE NETTE -->
+                            <tr class="fl-tot">
+                                <td>ZG</td>
+                                <td><t t-out="L.get('zg')"/></td>
+                                <td class="fl-ctr">G</td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZG',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZG',{}).get('n1',0))"/></td>
+                            </tr>
+                            <!-- ZH - TRESORERIE NETTE AU 31 DECEMBRE -->
+                            <tr class="fl-tot">
+                                <td>ZH</td>
+                                <td><t t-out="L.get('zh')"/></td>
+                                <td class="fl-ctr">H</td>
+                                <td></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZH',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZH',{}).get('n1',0))"/></td>
+                            </tr>
+
+                            <!-- Ligne de controle -->
+                            <tr style="background-color:#D9D9D9;">
+                                <td colspan="4" style="font-style:italic; font-size:7px;">
+                                    Contrôle : Trésorerie actif N - Trésorerie passif N - Trésorerie actif N-1 + Trésorerie passif N-1
+                                </td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZH',{}).get('n',0))"/></td>
+                                <td class="fl-num"><t t-esc="fmt(flux.get('ZH',{}).get('n1',0))"/></td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+
+                    <!-- Note de bas de page -->
+                    <div style="font-size:7px; margin-top:4px; font-style:italic;">
+                        [1] à l'exclusion des variations des créances et des dettes rattachées à des opérations d'investissement et de financement.
+                    </div>
+
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

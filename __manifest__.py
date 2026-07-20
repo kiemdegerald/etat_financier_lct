@@ -1,0 +1,25 @@
+{
+    'name': 'Liceli États Financiers',
+    'version': '18.0.1.0.0',
+    'category': 'Accounting/Accounting',
+    'summary': 'États financiers SYSCOHADA - Bilan, Compte de résultat, Tableau des flux',
+    'author': 'LICELI TECHNOLOGIES',
+    'depends': [
+        'account',
+        'base',
+    ],
+    'data': [
+        'security/ir.model.access.csv',
+        'views/liceli_etats_financiers_views.xml',
+        'report/report_bilan.xml',
+        'report/report_compte_resultat.xml',
+        'report/report_flux_tresorerie.xml',
+        'report/report_bilan_template.xml',
+        'report/report_compte_resultat_template.xml',
+        'report/report_flux_tresorerie_template.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'auto_install': False,
+    'license': 'LGPL-3',
+}
