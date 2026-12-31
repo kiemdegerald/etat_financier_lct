@@ -13,23 +13,27 @@ _logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Préfixes de comptes SYSCOHADA (classe 5 - TRÉSORERIE) : SOURCE DE VÉRITÉ
 # UNIQUE, réutilisée par le bilan (N et N-1) ET le tableau des flux, afin de
-# ne jamais oublier un sous-compte. C'est l'oubli de la classe 58 (« régies
-# d'avances et virements internes », compte 585 « Transfert de liquidités »)
-# qui provoquait un écart de bilan.
+# ne jamais oublier un sous-compte.
 #   50 : titres de placement                     -> BQ
 #   51 : valeurs à encaisser                     -> BR
-#   52 : banques                                 -> BS
-#   53 : établissements financiers et assimilés  -> BS
+#   52 : banques                                 -> BS  (découvert -> trésorerie-PASSIF)
+#   53 : établissements financiers et assimilés  -> BS  (découvert -> trésorerie-PASSIF)
 #   54 : instruments de trésorerie               -> BS
 #   57 : caisse                                  -> BS
-#   58 : régies d'avances, accréditifs, virements internes -> BS
+#   58 : régies d'avances, accréditifs, virements internes ("585 Transfert
+#        de liquidités") -> NETTÉ dans la trésorerie-ACTIF (BS), comme le
+#        rapport officiel Odoo. C'est un compte transitoire : son solde ne
+#        doit JAMAIS être présenté comme une dette de trésorerie (sinon le
+#        total du bilan est gonflé). Un résidu non nul = virement interne
+#        non soldé à corriger dans les écritures.
 #   (56 = banques, crédits de trésorerie/escompte = trésorerie-PASSIF,
 #    traité séparément en DQ/DR ; il ne doit donc PAS figurer ici.)
 # ---------------------------------------------------------------------------
 TRESO_PLACEMENT = ['50']
 TRESO_ENCAISSER = ['51']
-TRESO_BANQUE    = ['52', '53', '54', '57', '58']
-TRESO_ACTIF_ALL = TRESO_PLACEMENT + TRESO_ENCAISSER + TRESO_BANQUE
+TRESO_BANQUE    = ['52', '53', '54', '57']  # banques/caisse : découvert -> passif
+TRESO_INTERNE   = ['58']                     # virements internes : netté en actif, jamais en passif
+TRESO_ACTIF_ALL = TRESO_PLACEMENT + TRESO_ENCAISSER + TRESO_BANQUE + TRESO_INTERNE
 
 
 class LiceliEtatsFinanciers(models.TransientModel):
@@ -205,58 +209,42 @@ class LiceliEtatsFinanciers(models.TransientModel):
     # -------------------------------------------------------
     # BILAN SYSCOHADA - SYSTÈME NORMAL
     # -------------------------------------------------------
-    def get_bilan_data(self):
-        cid = self.company_id.id
-        dt  = self.date_fin
-        dt1 = datetime.date(dt.year - 1, 12, 31)
-        dt2 = datetime.date(dt.year - 2, 12, 31)
-        df_fiscal  = datetime.date(dt.year, 1, 1)      # 1er jan exercice N
-        df1_fiscal = datetime.date(dt.year - 1, 1, 1)  # 1er jan exercice N-1
+    def _bilan_colonne(self, dt, cid):
+        """Calcule TOUTES les lignes du bilan à une date d'arrêté `dt` donnée.
 
-        def a(p, d=None):   return self._actif(p,  d or dt,  cid)
-        def a1(p):          return self._actif(p,  dt1, cid)
-        def pa(p, d=None):  return self._passif(p, d or dt,  cid)
-        def pa1(p):         return self._passif(p, dt1, cid)
-        def br(p, d=None):  return self._debit(p,  d or dt,  cid)
-        def br1(p):         return self._debit(p,  dt1, cid)
-        def per(p, d1, d2): return self._periode(p, d1, d2, cid, 1)
-        def per_c(p, d1, d2): return self._periode(p, d1, d2, cid, -1)
+        Appelée deux fois par get_bilan_data — pour la colonne N (dt = date_fin)
+        ET pour la colonne N-1 (dt = 31/12 de l'exercice précédent) — afin que
+        les DEUX colonnes emploient exactement la même logique. Auparavant la
+        colonne N-1 avait un calcul simplifié distinct, d'où un déséquilibre
+        Actif/Passif de la colonne comparative.
+
+        Retourne un dict {REF: {'brut', 'amort', 'n'}} (+ 'BZ'/'DZ' pour les
+        totaux). Pour les lignes non amortissables, brut == n et amort == 0.
+        """
+        def a(p):  return self._actif(p, dt, cid)
+        def pa(p): return self._passif(p, dt, cid)
+        def br(p): return self._debit(p, dt, cid)
 
         # ── ACTIF IMMOBILISÉ ─────────────────────────────────
         # Brut = somme des débits; Amort = valeur absolue du solde créditeur de 28X
-        ad_brut = br(['201', '202', '203', '21'])
-        ad_amort = max(-a(['2801', '2802', '2803', '281']), 0)
-        ad_net   = ad_brut - ad_amort
-
-        ae_brut  = br(['201', '202', '203']); ae_amort = max(-a(['2801', '2802', '2803']), 0)
-        af_brut  = br(['211', '212']);        af_amort = max(-a(['2811', '2812']), 0)
-        ag_brut  = br(['213', '214']);        ag_amort = max(-a(['2813', '2814']), 0)
-        ah_brut  = br(['215', '216', '217', '218', '219']); ah_amort = max(-a(['2815', '2816', '2817', '2818', '2819']), 0)
-
-        ai_brut  = br(['22', '23', '24'])
-        ai_amort = max(-a(['282', '283', '284']), 0)
-        ai_net   = ai_brut - ai_amort
-
-        aj_brut  = br(['221', '222']); aj_amort = max(-a(['2821', '2822']), 0)
-        ak_brut  = br(['231', '232']); ak_amort = max(-a(['2831', '2832']), 0)
-        al_brut  = br(['233', '234', '235']); al_amort = max(-a(['2833', '2834', '2835']), 0)
-        am_brut  = br(['241', '242', '243', '244', '245', '246', '247', '248']); am_amort = max(-a(['2841', '2842', '2843', '2844', '2845', '2846', '2847', '2848']), 0)
-        an_brut  = br(['249']); an_amort = max(-a(['2849']), 0)
-
-        ap_brut  = br(['25']); ap_amort = 0; ap_net = ap_brut
-
-        aq_brut  = br(['26', '27']); aq_amort = max(-a(['291', '292', '27']), 0)
-        aq_net   = aq_brut - aq_amort
-        ar_brut  = br(['261', '262', '263', '264', '265'])
-        as_brut  = br(['271', '272', '273', '274', '275', '276', '277', '278'])
-
-        az_net   = ad_net + ai_net + ap_net + aq_net
-
-        # N-1
-        ad_brut1 = br1(['201', '202', '203', '21']); ad_amort1 = max(-a1(['2801', '2802', '2803', '281']), 0)
-        ai_brut1 = br1(['22', '23', '24']);           ai_amort1 = max(-a1(['282', '283', '284']), 0)
-        aq_brut1 = br1(['26', '27']);                  aq_amort1 = max(-a1(['291', '292']), 0)
-        az_net1  = (ad_brut1 - ad_amort1) + (ai_brut1 - ai_amort1) + br1(['25']) + (aq_brut1 - aq_amort1)
+        ad_brut = br(['201', '202', '203', '21']); ad_amort = max(-a(['2801', '2802', '2803', '281']), 0)
+        ae_brut = br(['201', '202', '203']);        ae_amort = max(-a(['2801', '2802', '2803']), 0)
+        af_brut = br(['211', '212']);               af_amort = max(-a(['2811', '2812']), 0)
+        ag_brut = br(['213', '214']);               ag_amort = max(-a(['2813', '2814']), 0)
+        ah_brut = br(['215', '216', '217', '218', '219']); ah_amort = max(-a(['2815', '2816', '2817', '2818', '2819']), 0)
+        ai_brut = br(['22', '23', '24']);           ai_amort = max(-a(['282', '283', '284']), 0)
+        aj_brut = br(['221', '222']);               aj_amort = max(-a(['2821', '2822']), 0)
+        ak_brut = br(['231', '232']);               ak_amort = max(-a(['2831', '2832']), 0)
+        al_brut = br(['233', '234', '235']);        al_amort = max(-a(['2833', '2834', '2835']), 0)
+        am_brut = br(['241', '242', '243', '244', '245', '246', '247', '248']); am_amort = max(-a(['2841', '2842', '2843', '2844', '2845', '2846', '2847', '2848']), 0)
+        an_brut = br(['249']);                      an_amort = max(-a(['2849']), 0)
+        ap_brut = br(['25']);                       ap_amort = 0
+        aq_brut = br(['26', '27']);                 aq_amort = max(-a(['291', '292', '27']), 0)
+        ar_brut = br(['261', '262', '263', '264', '265'])
+        as_brut = br(['271', '272', '273', '274', '275', '276', '277', '278'])
+        ad_net = ad_brut - ad_amort; ai_net = ai_brut - ai_amort
+        ap_net = ap_brut;            aq_net = aq_brut - aq_amort
+        az_net = ad_net + ai_net + ap_net + aq_net
 
         # ── ACTIF CIRCULANT ──────────────────────────────────
         ba = max(a(['485']), 0)                          # HAO
@@ -267,22 +255,16 @@ class LiceliEtatsFinanciers(models.TransientModel):
         bg = bh + bi + bj                                # Total créances
         bk = ba + bb + bg
 
-        ba1 = max(a1(['485']), 0)
-        bb1 = max(a1(['31', '32', '33', '34', '35', '36', '37', '38']), 0)
-        bg1 = max(a1(['409', '411', '412', '413', '414', '415', '42', '43', '44', '45', '46', '47']), 0)
-        bk1 = ba1 + bb1 + bg1
-
         # ── TRÉSORERIE ACTIF / PASSIF (tri compte par compte) ────
         bq = max(a(TRESO_PLACEMENT), 0)
         br_ = max(a(TRESO_ENCAISSER), 0)
-        bs, bs_credit = self._treso_split(TRESO_BANQUE, dt, cid)
+        # Banques/caisse : tri compte par compte (un découvert -> trésorerie-passif).
+        bs_bank, bs_credit = self._treso_split(TRESO_BANQUE, dt, cid)
+        # Virements internes (classe 58) : nettés dans la trésorerie-actif,
+        # jamais poussés en passif (cf. commentaire des constantes TRESO_*).
+        bs = bs_bank + a(TRESO_INTERNE)
         bt = bq + br_ + bs
-
-        bt1_raw = self._actif(TRESO_ACTIF_ALL, dt1, cid)
-        bt1 = max(bt1_raw, 0)
-
         bz = az_net + bk + bt
-        bz1 = az_net1 + bk1 + bt1
 
         # ── PASSIF : CAPITAUX PROPRES ─────────────────────────
         ca  = pa(['1011', '1012', '1013', '1014'])       # Capital libéré
@@ -291,43 +273,18 @@ class LiceliEtatsFinanciers(models.TransientModel):
         ce  = pa(['105'])                                  # Ecarts rééval
         cf  = pa(['111', '112'])                           # Réserves indisponibles
         cg  = pa(['113', '114', '115', '116', '117', '118'])  # Réserves libres
-
-        # CH = report à nouveau
-        # = solde explicite 12x + résidu 6/7/8 des exercices antérieurs (si non clôturés)
-        ch_explicit = pa(['12'])
-        ch_prod_prior = -a(['7'], dt1)   # = sum credits 7xx cumulatif N-1
-        ch_chg_prior  =  a(['6'], dt1)   # = sum debits 6xx cumulatif N-1
-        ch_is_prior   =  a(['8'], dt1)   # = sum debits 8xx cumulatif N-1
-        ch = ch_explicit + ch_prod_prior - ch_chg_prior - ch_is_prior
-
-        # CJ = résultat net de l'exercice N
-        # = produits 7xx - charges 6xx - IS 8xx de l'exercice en cours
-        # + solde explicite 13x (si clôture déjà passée)
-        cj_prod = per(['7'], df_fiscal, dt)
-        cj_chg  = per_c(['6'], df_fiscal, dt)
-        cj_is   = per_c(['8'], df_fiscal, dt)
-        cj = cj_prod - cj_chg - cj_is + pa(['131', '132', '133'])
-
+        # CH = report à nouveau = solde explicite du compte 12x UNIQUEMENT
+        # (compte 121). Tant qu'aucune affectation du résultat n'est passée,
+        # ce compte est vide et le report à nouveau vaut 0 — conforme à la
+        # grille de la comptable et au rapport officiel Odoo.
+        ch = pa(['12'])
+        # CJ = résultat net = TOTAL des résultats non affectés cumulés jusqu'à
+        # dt (= "unaffected earnings" du rapport officiel Odoo) : produits 7xx
+        # - charges 6xx - IS 8xx depuis l'origine, + solde explicite 13x.
+        cj = -a(['7']) - a(['6']) - a(['8']) + pa(['131', '132', '133'])
         cl  = pa(['14'])                                   # Subventions
         cm  = pa(['15'])                                   # Provisions réglementées
         cp  = ca + cb + cd + ce + cf + cg + ch + cj + cl + cm
-
-        ca1 = pa1(['1011', '1012', '1013', '1014'])
-
-        # CH N-1
-        ch1_explicit = pa1(['12'])
-        ch1_prod_prior = -a(['7'], dt2)
-        ch1_chg_prior  =  a(['6'], dt2)
-        ch1_is_prior   =  a(['8'], dt2)
-        ch1 = ch1_explicit + ch1_prod_prior - ch1_chg_prior - ch1_is_prior
-
-        # CJ N-1
-        cj1_prod = per(['7'], df1_fiscal, dt1)
-        cj1_chg  = per_c(['6'], df1_fiscal, dt1)
-        cj1_is   = per_c(['8'], df1_fiscal, dt1)
-        cj1 = cj1_prod - cj1_chg - cj1_is + pa1(['131', '132', '133'])
-
-        cp1 = ca1 + ch1 + cj1 + pa1(['104', '111', '112', '113', '114', '115', '116', '117', '118', '14', '15'])
 
         # ── DETTES FINANCIÈRES ────────────────────────────────
         da  = pa(['161', '162', '163', '164', '165', '166', '167', '168'])
@@ -335,10 +292,6 @@ class LiceliEtatsFinanciers(models.TransientModel):
         dc  = pa(['191', '192', '193', '194', '195', '196', '197', '198', '199'])
         dd  = da + db + dc
         df  = cp + dd
-
-        da1 = pa1(['161', '162', '163', '164', '165', '166', '167', '168'])
-        dd1 = da1 + pa1(['17', '191', '192', '193', '194', '195', '196', '197', '198', '199'])
-        df1 = cp1 + dd1
 
         # ── PASSIF CIRCULANT ──────────────────────────────────
         dh  = max(pa(['481', '483']), 0)                  # HAO
@@ -349,28 +302,60 @@ class LiceliEtatsFinanciers(models.TransientModel):
         dn  = max(pa(['499']), 0)
         dp  = dh + di + dj + dk + dm + dn
 
-        dj1 = max(pa1(['401', '402', '403', '404', '408']), 0)
-        dk1 = max(pa1(['42', '431', '432', '433', '434', '437', '441', '442', '443', '444', '445', '447']), 0)
-        dp1 = dj1 + dk1
-
         # ── TRÉSORERIE PASSIF ─────────────────────────────────
         dq  = max(pa(['564']), 0)
-        # DR : crédits de trésorerie (565/566) + soldes créditeurs des comptes banque (521/52x)
+        # DR : crédits de trésorerie (565/566) + soldes créditeurs des comptes banque
         dr  = max(pa(['565', '566']), 0) + bs_credit
         dt_ = dq + dr
-
-        dt1_raw = -self._actif(TRESO_ACTIF_ALL, dt1, cid)
-        dt1 = max(dt1_raw, 0)
-
         dz  = df + dp + dt_
-        dz1 = df1 + dp1 + dt1
 
-        # ── GARDE-FOU : contrôle d'équilibre Actif = Passif ───
-        controle = self._controle_equilibre(dt, cid, bz, dz)
+        def _ln(brut, amort, net): return {'brut': brut, 'amort': amort, 'n': net}
+        return {
+            'AD': _ln(ad_brut, -ad_amort, ad_net),
+            'AE': _ln(ae_brut, -ae_amort, ae_brut - ae_amort),
+            'AF': _ln(af_brut, -af_amort, af_brut - af_amort),
+            'AG': _ln(ag_brut, -ag_amort, ag_brut - ag_amort),
+            'AH': _ln(ah_brut, -ah_amort, ah_brut - ah_amort),
+            'AI': _ln(ai_brut, -ai_amort, ai_net),
+            'AJ': _ln(aj_brut, -aj_amort, aj_brut - aj_amort),
+            'AK': _ln(ak_brut, -ak_amort, ak_brut - ak_amort),
+            'AL': _ln(al_brut, -al_amort, al_brut - al_amort),
+            'AM': _ln(am_brut, -am_amort, am_brut - am_amort),
+            'AN': _ln(an_brut, -an_amort, an_brut - an_amort),
+            'AP': _ln(ap_brut, 0, ap_net),
+            'AQ': _ln(aq_brut, -aq_amort, aq_net),
+            'AR': _ln(ar_brut, 0, ar_brut),
+            'AS': _ln(as_brut, 0, as_brut),
+            'AZ': {'n': az_net},
+            'BA': _ln(ba, 0, ba), 'BB': _ln(bb, 0, bb), 'BG': _ln(bg, 0, bg),
+            'BH': _ln(bh, 0, bh), 'BI': _ln(bi, 0, bi), 'BJ': _ln(bj, 0, bj),
+            'BK': {'n': bk},
+            'BQ': _ln(bq, 0, bq), 'BR': _ln(br_, 0, br_), 'BS': _ln(bs, 0, bs),
+            'BT': {'n': bt}, 'BZ': {'n': bz},
+            'CA': {'n': ca}, 'CB': {'n': cb}, 'CD': {'n': cd}, 'CE': {'n': ce},
+            'CF': {'n': cf}, 'CG': {'n': cg}, 'CH': {'n': ch}, 'CJ': {'n': cj},
+            'CL': {'n': cl}, 'CM': {'n': cm}, 'CP': {'n': cp},
+            'DA': {'n': da}, 'DB': {'n': db}, 'DC': {'n': dc}, 'DD': {'n': dd}, 'DF': {'n': df},
+            'DH': {'n': dh}, 'DI': {'n': di}, 'DJ': {'n': dj}, 'DK': {'n': dk},
+            'DM': {'n': dm}, 'DN': {'n': dn}, 'DP': {'n': dp},
+            'DQ': {'n': dq}, 'DR': {'n': dr}, 'DT': {'n': dt_}, 'DZ': {'n': dz},
+        }
+
+    def get_bilan_data(self):
+        cid = self.company_id.id
+        dt  = self.date_fin
+        dt1 = datetime.date(dt.year - 1, 12, 31)
+
+        # Les DEUX colonnes sont calculées par la MÊME fonction -> logique
+        # identique, donc chaque colonne s'équilibre (Actif = Passif).
+        col_n  = self._bilan_colonne(dt,  cid)
+        col_n1 = self._bilan_colonne(dt1, cid)
+
+        controle = self._controle_equilibre(dt, cid, col_n['BZ']['n'], col_n['DZ']['n'])
 
         # ── LABELS (encodage garanti via Markup) ──────────────
         L = self._lbl
-        return {
+        data = {
             '_controle': controle,
             '_lbl': {
                 'titre':        L('BILAN SYSCOHADA - SYSTÈME NORMAL'),
@@ -441,66 +426,14 @@ class LiceliEtatsFinanciers(models.TransientModel):
                 'dt': L('TOTAL TRÉSORERIE-PASSIF'),
                 'dz': L('TOTAL GÉNÉRAL'),
             },
-            # ACTIF IMMOBILISÉ
-            'AD': {'brut': ad_brut, 'amort': -ad_amort, 'n': ad_net,  'n1': ad_brut1 - ad_amort1},
-            'AE': {'brut': ae_brut, 'amort': -ae_amort, 'n': ae_brut - ae_amort,  'n1': 0},
-            'AF': {'brut': af_brut, 'amort': -af_amort, 'n': af_brut - af_amort,  'n1': 0},
-            'AG': {'brut': ag_brut, 'amort': -ag_amort, 'n': ag_brut - ag_amort,  'n1': 0},
-            'AH': {'brut': ah_brut, 'amort': -ah_amort, 'n': ah_brut - ah_amort,  'n1': 0},
-            'AI': {'brut': ai_brut, 'amort': -ai_amort, 'n': ai_net,  'n1': ai_brut1 - ai_amort1},
-            'AJ': {'brut': aj_brut, 'amort': -aj_amort, 'n': aj_brut - aj_amort,  'n1': 0},
-            'AK': {'brut': ak_brut, 'amort': -ak_amort, 'n': ak_brut - ak_amort,  'n1': 0},
-            'AL': {'brut': al_brut, 'amort': -al_amort, 'n': al_brut - al_amort,  'n1': 0},
-            'AM': {'brut': am_brut, 'amort': -am_amort, 'n': am_brut - am_amort,  'n1': 0},
-            'AN': {'brut': an_brut, 'amort': -an_amort, 'n': an_brut - an_amort,  'n1': 0},
-            'AP': {'brut': ap_brut, 'amort': 0,          'n': ap_net,   'n1': 0},
-            'AQ': {'brut': aq_brut, 'amort': -aq_amort, 'n': aq_net,  'n1': aq_brut1 - aq_amort1},
-            'AR': {'brut': ar_brut, 'amort': 0,          'n': ar_brut,  'n1': 0},
-            'AS': {'brut': as_brut, 'amort': 0,          'n': as_brut,  'n1': 0},
-            'AZ': {'n': az_net, 'n1': az_net1},
-            # ACTIF CIRCULANT
-            'BA': {'brut': ba, 'amort': 0, 'n': ba,  'n1': ba1},
-            'BB': {'brut': bb, 'amort': 0, 'n': bb,  'n1': bb1},
-            'BG': {'brut': bg, 'amort': 0, 'n': bg,  'n1': bg1},
-            'BH': {'brut': bh, 'amort': 0, 'n': bh,  'n1': 0},
-            'BI': {'brut': bi, 'amort': 0, 'n': bi,  'n1': 0},
-            'BJ': {'brut': bj, 'amort': 0, 'n': bj,  'n1': 0},
-            'BK': {'n': bk, 'n1': bk1},
-            # TRÉSORERIE ACTIF
-            'BQ': {'brut': bq,  'amort': 0, 'n': bq,  'n1': 0},
-            'BR': {'brut': br_, 'amort': 0, 'n': br_, 'n1': 0},
-            'BS': {'brut': bs,  'amort': 0, 'n': bs,  'n1': 0},
-            'BT': {'n': bt, 'n1': bt1},
-            'BZ': {'n': bz, 'n1': bz1},
-            # PASSIF
-            'CA': {'n': ca,  'n1': ca1},
-            'CB': {'n': cb,  'n1': 0},
-            'CD': {'n': cd,  'n1': 0},
-            'CE': {'n': ce,  'n1': 0},
-            'CF': {'n': cf,  'n1': 0},
-            'CG': {'n': cg,  'n1': 0},
-            'CH': {'n': ch,  'n1': ch1},
-            'CJ': {'n': cj,  'n1': cj1},
-            'CL': {'n': cl,  'n1': 0},
-            'CM': {'n': cm,  'n1': 0},
-            'CP': {'n': cp,  'n1': cp1},
-            'DA': {'n': da,  'n1': da1},
-            'DB': {'n': db,  'n1': 0},
-            'DC': {'n': dc,  'n1': 0},
-            'DD': {'n': dd,  'n1': dd1},
-            'DF': {'n': df,  'n1': df1},
-            'DH': {'n': dh,  'n1': 0},
-            'DI': {'n': di,  'n1': 0},
-            'DJ': {'n': dj,  'n1': dj1},
-            'DK': {'n': dk,  'n1': dk1},
-            'DM': {'n': dm,  'n1': 0},
-            'DN': {'n': dn,  'n1': 0},
-            'DP': {'n': dp,  'n1': dp1},
-            'DQ': {'n': dq,  'n1': 0},
-            'DR': {'n': dr,  'n1': 0},
-            'DT': {'n': dt_, 'n1': dt1},
-            'DZ': {'n': dz,  'n1': dz1},
         }
+        # Assemblage : pour chaque poste, valeurs N (brut/amort/net) issues de
+        # la colonne N, et n1 = net de la MÊME ligne calculée pour N-1.
+        for ref, col in col_n.items():
+            entry = dict(col)
+            entry['n1'] = col_n1.get(ref, {}).get('n', 0)
+            data[ref] = entry
+        return data
 
     # -------------------------------------------------------
     # COMPTE DE RÉSULTAT SYSCOHADA - SYSTÈME NORMAL
@@ -517,68 +450,81 @@ class LiceliEtatsFinanciers(models.TransientModel):
         def p1(pr): return self._periode(pr, df1, dt1, cid,  1)
         def c1(pr): return self._periode(pr, df1, dt1, cid, -1)
 
-        ta = p(['701', '702', '703', '704', '705'])
-        ra = c(['601', '6011', '6012', '6013', '6014', '6015'])
-        rb = p(['6031', '6032']) - c(['6031', '6032'])
-        xa = ta - ra + rb
+        # ── Regroupements de comptes STRICTEMENT conformes au rapport officiel
+        #    SYSCOHADA d'Odoo (account.report « Compte de résultat (SYSCOHADA) »,
+        #    id 25), seule référence faisant autorité. Produits via p() (crédit
+        #    − débit), charges via c() (débit − crédit, retranchées dans la
+        #    cascade), variations de stocks (603x) via p() (algébrique :
+        #    + stockage / − déstockage). Les groupes sont DISJOINTS : chaque
+        #    compte est pris une seule fois → pas de double comptage. ──────────
+        ta = p(['701'])
+        ra = c(['601'])
+        rb = p(['6031'])
+        xa = ta - ra + rb                       # MARGE COMMERCIALE
 
-        tb = p(['711', '712', '713', '714', '715'])
-        tc = p(['706', '707', '708'])
-        td = p(['709'])
-        xb = ta + tb + tc + td
+        tb = p(['702', '703', '704'])
+        tc = p(['705', '706'])
+        td = p(['707'])
+        xb = ta + tb + tc + td                  # CHIFFRE D'AFFAIRES
 
         te = p(['73'])
         tf = p(['72'])
-        tg = p(['74'])
-        th = p(['75', '78'])
-        ti = p(['791', '792', '793', '794', '795', '796', '797', '798'])
+        tg = p(['71'])
+        th = p(['75'])
+        ti = p(['781'])
         rc = c(['602'])
-        rd = p(['6033']) - c(['6033'])
+        rd = p(['6032'])
         re = c(['604', '605', '608'])
-        rf = p(['6034']) - c(['6034'])
+        rf = p(['6033'])
         rg = c(['61'])
-        rh = c(['62'])
-        ri = c(['63'])
-        rj = c(['64', '65'])
-        xc = xb + te + tf + tg + th + ti - ra + rb - rc + rd - re + rf - rg - rh - ri - rj
+        rh = c(['62', '63'])
+        ri = c(['64'])
+        rj = c(['65'])
+        xc = xb - ra + rb + te + tf + tg + th + ti - rc + rd - re + rf - rg - rh - ri - rj  # VALEUR AJOUTÉE
 
         rk = c(['66'])
-        xd = xc - rk
+        xd = xc - rk                            # EXCÉDENT BRUT D'EXPLOITATION
 
-        tj = p(['79'])
-        rl = c(['68', '69'])
-        xe = xd + tj - rl
+        tj = p(['791', '798', '799'])
+        rl = c(['681', '691'])
+        xe = xd + tj - rl                       # RÉSULTAT D'EXPLOITATION
 
         tk = p(['77'])
-        tl = p(['796', '797', '798'])
-        tm = p(['799'])
+        tl = p(['797'])
+        tm = p(['787'])
         rm = c(['67'])
-        rn = c(['697', '698', '699'])
-        xf = tk + tl + tm - rm - rn
-        xg = xe + xf
+        rn = c(['697'])
+        xf = tk + tl + tm - rm - rn             # RÉSULTAT FINANCIER
+        xg = xe + xf                            # RÉSULTAT DES ACTIVITÉS ORDINAIRES
 
         tn = p(['82'])
-        to = p(['83', '84', '85'])
+        to = p(['84', '86', '88'])
         ro = c(['81'])
-        rp = c(['86', '87'])
-        xh = tn + to - ro - rp
+        rp = c(['83', '85'])
+        xh = tn + to - ro - rp                  # RÉSULTAT HORS ACTIVITÉS ORDINAIRES
 
-        rq = c(['88'])
-        rs = c(['891', '892', '893', '894', '895'])
-        xi = xg + xh - rq - rs
+        rq = c(['87'])
+        rs = c(['89'])
+        xi = xg + xh - rq - rs                  # RÉSULTAT NET
 
-        # N-1
-        ta1 = p1(['701', '702', '703', '704', '705'])
-        tc1 = p1(['706', '707', '708'])
-        xb1 = ta1 + p1(['711', '712', '713', '714', '715']) + tc1 + p1(['709'])
-        ra1 = c1(['601']); rb1 = 0; xa1 = ta1 - ra1
-        rg1 = c1(['61']); rh1 = c1(['62']); ri1 = c1(['63']); rj1 = c1(['64', '65'])
-        xc1 = xb1 - ra1 + rb1 - rg1 - rh1 - ri1 - rj1
+        # ── N-1 : cascade complète, même mapping officiel ─────────────────────
+        ta1 = p1(['701']); ra1 = c1(['601']); rb1 = p1(['6031'])
+        xa1 = ta1 - ra1 + rb1
+        tb1 = p1(['702', '703', '704']); tc1 = p1(['705', '706']); td1 = p1(['707'])
+        xb1 = ta1 + tb1 + tc1 + td1
+        te1 = p1(['73']); tf1 = p1(['72']); tg1 = p1(['71']); th1 = p1(['75']); ti1 = p1(['781'])
+        rc1 = c1(['602']); rd1 = p1(['6032']); re1 = c1(['604', '605', '608']); rf1 = p1(['6033'])
+        rg1 = c1(['61']); rh1 = c1(['62', '63']); ri1 = c1(['64']); rj1 = c1(['65'])
+        xc1 = xb1 - ra1 + rb1 + te1 + tf1 + tg1 + th1 + ti1 - rc1 + rd1 - re1 + rf1 - rg1 - rh1 - ri1 - rj1
         rk1 = c1(['66']); xd1 = xc1 - rk1
-        rl1 = c1(['68', '69']); xe1 = xd1 + p1(['79']) - rl1
-        tk1 = p1(['77']); rm1 = c1(['67']); xg1 = xe1 + tk1 - rm1
-        rs1 = c1(['891', '892', '893', '894', '895'])
-        xi1 = xg1 - rs1
+        tj1 = p1(['791', '798', '799']); rl1 = c1(['681', '691']); xe1 = xd1 + tj1 - rl1
+        tk1 = p1(['77']); tl1 = p1(['797']); tm1 = p1(['787']); rm1 = c1(['67']); rn1 = c1(['697'])
+        xf1 = tk1 + tl1 + tm1 - rm1 - rn1
+        xg1 = xe1 + xf1
+        tn1 = p1(['82']); to1 = p1(['84', '86', '88']); ro1 = c1(['81']); rp1 = c1(['83', '85'])
+        xh1 = tn1 + to1 - ro1 - rp1
+        rq1 = c1(['87']); rs1 = c1(['89'])
+        xi1 = xg1 + xh1 - rq1 - rs1
 
         L = self._lbl
         return {
@@ -628,19 +574,19 @@ class LiceliEtatsFinanciers(models.TransientModel):
             'RA': {'n': ra,  'n1': ra1},
             'RB': {'n': rb,  'n1': rb1},
             'XA': {'n': xa,  'n1': xa1},
-            'TB': {'n': tb,  'n1': 0},
+            'TB': {'n': tb,  'n1': tb1},
             'TC': {'n': tc,  'n1': tc1},
-            'TD': {'n': td,  'n1': 0},
+            'TD': {'n': td,  'n1': td1},
             'XB': {'n': xb,  'n1': xb1},
-            'TE': {'n': te,  'n1': 0},
-            'TF': {'n': tf,  'n1': 0},
-            'TG': {'n': tg,  'n1': 0},
-            'TH': {'n': th,  'n1': 0},
-            'TI': {'n': ti,  'n1': 0},
-            'RC': {'n': rc,  'n1': 0},
-            'RD': {'n': rd,  'n1': 0},
-            'RE': {'n': re,  'n1': 0},
-            'RF': {'n': rf,  'n1': 0},
+            'TE': {'n': te,  'n1': te1},
+            'TF': {'n': tf,  'n1': tf1},
+            'TG': {'n': tg,  'n1': tg1},
+            'TH': {'n': th,  'n1': th1},
+            'TI': {'n': ti,  'n1': ti1},
+            'RC': {'n': rc,  'n1': rc1},
+            'RD': {'n': rd,  'n1': rd1},
+            'RE': {'n': re,  'n1': re1},
+            'RF': {'n': rf,  'n1': rf1},
             'RG': {'n': rg,  'n1': rg1},
             'RH': {'n': rh,  'n1': rh1},
             'RI': {'n': ri,  'n1': ri1},
@@ -648,22 +594,22 @@ class LiceliEtatsFinanciers(models.TransientModel):
             'XC': {'n': xc,  'n1': xc1},
             'RK': {'n': rk,  'n1': rk1},
             'XD': {'n': xd,  'n1': xd1},
-            'TJ': {'n': tj,  'n1': 0},
+            'TJ': {'n': tj,  'n1': tj1},
             'RL': {'n': rl,  'n1': rl1},
             'XE': {'n': xe,  'n1': xe1},
             'TK': {'n': tk,  'n1': tk1},
-            'TL': {'n': tl,  'n1': 0},
-            'TM': {'n': tm,  'n1': 0},
+            'TL': {'n': tl,  'n1': tl1},
+            'TM': {'n': tm,  'n1': tm1},
             'RM': {'n': rm,  'n1': rm1},
-            'RN': {'n': rn,  'n1': 0},
-            'XF': {'n': xf,  'n1': 0},
+            'RN': {'n': rn,  'n1': rn1},
+            'XF': {'n': xf,  'n1': xf1},
             'XG': {'n': xg,  'n1': xg1},
-            'TN': {'n': tn,  'n1': 0},
-            'TO': {'n': to,  'n1': 0},
-            'RO': {'n': ro,  'n1': 0},
-            'RP': {'n': rp,  'n1': 0},
-            'XH': {'n': xh,  'n1': 0},
-            'RQ': {'n': rq,  'n1': 0},
+            'TN': {'n': tn,  'n1': tn1},
+            'TO': {'n': to,  'n1': to1},
+            'RO': {'n': ro,  'n1': ro1},
+            'RP': {'n': rp,  'n1': rp1},
+            'XH': {'n': xh,  'n1': xh1},
+            'RQ': {'n': rq,  'n1': rq1},
             'RS': {'n': rs,  'n1': rs1},
             'XI': {'n': xi,  'n1': xi1},
         }
